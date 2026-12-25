@@ -1,2 +1,99 @@
 # VibeSecOps
-Defensive SecOps toolkit for AI-generated apps and websites: source and configuration review, secret detection, local web security header checks, JSON/SARIF reports and CI security gates.
+
+**Defensive security review and CI gates for vibe-coded applications and websites.**
+
+VibeSecOps helps developers inspect AI-generated source and configuration before deployment. It combines an offline source scanner with a bounded local web-header review. Reports contain rule IDs, severity, source locations and remediation guidance without reproducing detected credential values.
+
+## What it checks
+
+| Area | Coverage |
+|---|---|
+| Secrets | Potential hard-coded credentials, private-key markers, sensitive client-exposed variables |
+| Python | AST-based checks for dynamic execution, shell execution, dynamic SQL text, disabled TLS verification, debug mode and deserialization |
+| JavaScript / TypeScript | Dynamic-code patterns, raw HTML rendering, browser token storage, wildcard CORS and TLS config |
+| Configuration | Supported environment/configuration formats; debug and unrestricted cross-origin settings |
+| Local websites | CSP, framing restrictions, nosniff, referrer policy, HTTPS HSTS, CORS and cookie attributes |
+| CI | Severity thresholds, JSON reports and SARIF 2.1.0 output |
+
+Findings are heuristic review signals and configuration observations. They do not establish exploitability or certify an application as secure.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    S[Source tree] --> I[Bounded file inventory]
+    I --> A[Python AST]
+    I --> R[Pattern rules]
+    W[Explicit loopback URL] --> H[One read-only HTTP request]
+    H --> K[Header and cookie review]
+    A --> D[Redacted findings]
+    R --> D
+    K --> D
+    D --> J[JSON or SARIF]
+    D --> G[CI severity gate]
+```
+
+## Quick start
+
+Python 3.10 or newer; no external runtime dependencies.
+
+```bash
+git clone https://github.com/hassanali-30/VibeSecOps.git
+cd VibeSecOps
+python -m vibesecops --help
+python -m vibesecops source examples/sample_app
+```
+
+To audit your own project:
+
+```bash
+python -m vibesecops source /path/to/your/app --fail-on medium --output findings.report.json
+python -m vibesecops source /path/to/your/app --format sarif --output findings.sarif
+```
+
+The output path must not already exist. This avoids accidental source-file overwrite. The source mode reads supported files only and does not execute, install or import application code.
+
+### Local website review
+
+Start the synthetic header fixture in a terminal:
+
+```bash
+python examples/demo_web.py
+```
+
+In another terminal:
+
+```bash
+python -m vibesecops web http://127.0.0.1:8766/secure
+python -m vibesecops web http://127.0.0.1:8766/insecure --fail-on medium
+```
+
+The first fixture has a restrictive sample header configuration. The second intentionally omits controls so the scanner can demonstrate its findings. The runner does not follow redirects, submit forms, crawl paths, collect response bodies, send credentials or make requests to remote websites. Use it on applications you own or have authorization to test.
+
+## CI behavior
+
+| Exit code | Meaning |
+|---|---|
+| 0 | Findings below the configured threshold |
+| 1 | One or more findings at or above the threshold |
+| 2 | Input or operational error |
+
+Default gating is `--fail-on high`. Use `--fail-on medium` for stronger review or `--fail-on none` for reporting alone. The source report includes coverage counters and flags empty/incomplete eligible-file scans. Dependency, build and cache trees are intentionally excluded.
+
+### Tests
+
+```bash
+python -m unittest discover -s tests -v
+python -m compileall -q vibesecops tests examples
+```
+
+GitHub Actions runs the test suite and sample source scan on Python 3.10, 3.12 and 3.13.
+
+## Limitations and review checklist
+
+- Static source checks cover UTF-8 Python, JavaScript, TypeScript, HTML and selected text configuration formats. Framework-specific dataflow, aliases, multiline patterns, encrypted files, generated assets and unrecognized languages can be missed.
+- The source inventory deliberately skips dependency/build/cache folders, symlinks, binary or non-UTF-8 files and files over 1 MiB; at most 5,000 eligible files are considered.
+- Secret detection is best-effort and can miss unusual names or formats. It redacts matched credential values, but reports may still contain sensitive file paths. Treat reports as private.
+- Header findings refer to a single response; they do not prove cross-site scripting, clickjacking, injection or broken access control vulnerabilities. Local HTTP does not test production TLS or deployment settings.
+- This is not a full DAST, SAST or vulnerability-certification product. Verify business logic, authentication, object-level access control, dependency vulnerabilities, storage security and production infrastructure separately.
+- SARIF output is structured for CI integration; external SARIF schema validation and GitHub code-scanning upload were not performed in the local test environment.
