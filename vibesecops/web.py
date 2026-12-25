@@ -83,7 +83,7 @@ def scan_web(url, timeout=3.0):
     connection_type = HTTPSConnection if target.scheme == "https" else HTTPConnection
     connection = connection_type(target.hostname, port, timeout=timeout)
     try:
-        connection.request("GET", target.path or "/", headers={"User-Agent": "VibeSecOps/0.1"})
+        connection.request("GET", target.path or "/", headers={"User-Agent": "VibeSecOps/0.2"})
         response = connection.getresponse()
         headers = response.getheaders()
         status = response.status

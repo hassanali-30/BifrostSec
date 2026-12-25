@@ -4,6 +4,16 @@
 
 VibeSecOps helps developers inspect AI-generated source and configuration before deployment. It combines an offline source scanner with a bounded local web-header review. Reports contain rule IDs, severity, source locations and remediation guidance without reproducing detected credential values.
 
+## 27-point SecOps checklist
+
+VibeSecOps v0.2 adds all 27 application security controls in the original order, from secure login through authorized penetration testing. The checklist combines scanner signals, optional local Git history and reviewer evidence. It never marks an untested control as passed. See the [complete checklist and recommended tools](docs/security-checklist.md).
+
+```bash
+python -m vibesecops checklist examples/sample_app
+python -m vibesecops checklist /path/to/git-repo --history --max-commits 25 --output checklist.report.json
+python -m vibesecops checklist /path/to/app --evidence evidence.json --require-complete
+```
+
 ## What it checks
 
 | Area | Coverage |
@@ -13,6 +23,8 @@ VibeSecOps helps developers inspect AI-generated source and configuration before
 | JavaScript / TypeScript | Dynamic-code patterns, raw HTML rendering, browser token storage, wildcard CORS and TLS config |
 | Configuration | Supported environment/configuration formats; debug and unrestricted cross-origin settings |
 | Local websites | CSP, framing restrictions, nosniff, referrer policy, HTTPS HSTS, CORS and cookie attributes |
+| Git history | Optional redacted review of added text lines in recent local commits |
+| Checklist | 27 controls, evidence references and completion gate |
 | CI | Severity thresholds, JSON reports and SARIF 2.1.0 output |
 
 Findings are heuristic review signals and configuration observations. They do not establish exploitability or certify an application as secure.
@@ -78,7 +90,7 @@ The first fixture has a restrictive sample header configuration. The second inte
 | 1 | One or more findings at or above the threshold |
 | 2 | Input or operational error |
 
-Default gating is `--fail-on high`. Use `--fail-on medium` for stronger review or `--fail-on none` for reporting alone. The source report includes coverage counters and flags empty/incomplete eligible-file scans. Dependency, build and cache trees are intentionally excluded.
+Default gating is `--fail-on high`. Checklist mode can also enforce `--require-complete`; manual failures fail independently of the severity threshold. Use `--fail-on medium` for stronger review or `--fail-on none` for reporting alone. The source report includes coverage counters and flags empty/incomplete eligible-file scans. Dependency, build and cache trees are intentionally excluded.
 
 ### Tests
 
@@ -90,6 +102,9 @@ python -m compileall -q vibesecops tests examples
 GitHub Actions runs the test suite and sample source scan on Python 3.10, 3.12 and 3.13.
 
 ## Limitations and review checklist
+
+- Checklist controls without scanner evidence remain unverified unless a reviewer supplies a redacted attestation. The tool does not independently validate manual evidence.
+- Git history checks are opt-in, local-only and bounded to recent non-merge commits. They are not an exhaustive history scan or key-rotation service.
 
 - Static source checks cover UTF-8 Python, JavaScript, TypeScript, HTML and selected text configuration formats. Framework-specific dataflow, aliases, multiline patterns, encrypted files, generated assets and unrecognized languages can be missed.
 - The source inventory deliberately skips dependency/build/cache folders, symlinks, binary or non-UTF-8 files and files over 1 MiB; at most 5,000 eligible files are considered.

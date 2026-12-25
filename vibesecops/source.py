@@ -2,6 +2,7 @@
 import ast
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
 import re
 
 from .report import Finding
@@ -52,6 +53,16 @@ def line_rules(text, path, suffix, env_file=False):
                 results.append(finding("PUBLIC_SECRET_VARIABLE", "high", path, number,
                                        "Secret-like configuration uses a client-exposed variable prefix.",
                                        "Keep secrets server-side and expose only public configuration."))
+            if name.upper() in {"DATABASE_URL", "DB_URL", "DB_CONNECTION_STRING"} and value:
+                try:
+                    db = urlsplit(value)
+                    embedded_password = db.scheme in {"postgres", "postgresql", "mysql", "mongodb", "mongodb+srv", "redis", "rediss"} and db.password is not None and not is_placeholder(db.password)
+                except ValueError:
+                    embedded_password = False
+                if embedded_password:
+                    results.append(finding("DATABASE_CREDENTIAL_REVIEW", "high", path, number,
+                                           "Database connection string appears to contain an embedded credential; value redacted.",
+                                           "Use a secret manager and least-privilege database credentials."))
             if not SECRET_NAME.search(name):
                 continue
             # Bare values are considered literals only in configuration files; code identifiers are not.
@@ -69,6 +80,10 @@ def line_rules(text, path, suffix, env_file=False):
             results.append(finding("INSECURE_CONFIG_REVIEW", "medium", path, number,
                                    "Debug or unrestricted cross-origin configuration is enabled.",
                                    "Use production-safe settings and restrict trusted origins."))
+        if re.search(r"\b(?:WTF_CSRF_ENABLED|CSRF_ENABLED|CSRF_PROTECT)\b[\s\"']*[:=]\s*[\"']?(?:false|0)\b", line, re.I) or re.search(r"@(?:[A-Za-z_][\w]*\.)*csrf_exempt\b", line):
+            results.append(finding("CSRF_DISABLED_REVIEW", "medium", path, number,
+                                   "CSRF protection appears disabled or exempted.",
+                                   "Review state-changing requests and enforce CSRF or appropriate origin checks."))
         if suffix in JS_SUFFIXES:
             checks = [
                 (r"\bdangerouslySetInnerHTML\b|\.innerHTML\s*=", "DOM_HTML_SINK", "medium",
@@ -135,6 +150,13 @@ def python_rules(text, path):
             if isinstance(query, ast.JoinedStr) or (isinstance(query, ast.BinOp) and isinstance(query.op, (ast.Add, ast.Mod))):
                 add("SQL_CONSTRUCTION_REVIEW", "medium", "SQL execution receives dynamically constructed text.",
                     "Use parameterized queries; review whether untrusted inputs reach the SQL text.")
+        if name in {"hashlib.md5", "hashlib.sha1", "hashlib.sha256", "hashlib.sha512", "hashlib.blake2b", "hashlib.blake2s"} and any(
+            (isinstance(part, ast.Name) and "password" in part.id.lower()) or
+            (isinstance(part, ast.Attribute) and "password" in part.attr.lower())
+            for arg in node.args for part in ast.walk(arg)
+        ):
+            add("PASSWORD_HASH_REVIEW", "high", "Fast general-purpose hash is applied to a password-like value.",
+                "Use a dedicated password hashing algorithm such as Argon2id or bcrypt with suitable parameters.")
         if name in {"pickle.loads", "pickle.load"}:
             add("UNSAFE_DESERIALIZATION_REVIEW", "medium", "Pickle deserialization requires trust-boundary review.",
                 "Do not deserialize untrusted pickle data; prefer simple data formats.")
@@ -156,6 +178,14 @@ def scan_tree(root):
             path = Path(directory) / filename
             env_file = filename == ".env" or filename.startswith(".env.")
             suffix = path.suffix.lower()
+            relative = path.relative_to(root)
+            public_location = any(part.lower() in {"public", "static", "www", "webroot"} for part in relative.parts[:-1])
+            sensitive_filename = (filename == ".env" or filename.startswith(".env.") and not filename.endswith((".example", ".sample", ".template")) or
+                                  suffix in {".bak", ".sql", ".pem", ".key", ".pfx", ".p12"})
+            if public_location and sensitive_filename:
+                findings.append(finding("PUBLIC_SENSITIVE_FILE_REVIEW", "high", relative.as_posix(), 0,
+                                        "Potential sensitive file is under a conventional public asset directory.",
+                                        "Verify deployed routing, remove sensitive artifacts, and rotate any exposed secrets."))
             if not env_file and suffix not in TEXT_SUFFIXES:
                 continue
             if coverage["files_scanned"] + coverage["files_skipped"] >= MAX_FILES:
