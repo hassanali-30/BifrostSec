@@ -44,6 +44,6 @@ def sarif_report(findings):
                         "message": {"text": f.message + " " + f.recommendation},
                         "locations": [location]})
     return {"version": "2.1.0", "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
-            "runs": [{"tool": {"driver": {"name": "VibeSecOps", "version": "0.2.0",
+            "runs": [{"tool": {"driver": {"name": "VibeSecOps", "version": "0.2.1",
                                          "rules": [rules[k] for k in sorted(rules)]}},
                       "results": results}]}

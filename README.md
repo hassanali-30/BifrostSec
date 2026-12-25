@@ -4,9 +4,9 @@
 
 VibeSecOps helps developers inspect AI-generated source and configuration before deployment. It combines an offline source scanner with a bounded local web-header review. Reports contain rule IDs, severity, source locations and remediation guidance without reproducing detected credential values.
 
-## 27-point SecOps checklist
+## Security review workflow
 
-VibeSecOps v0.2 adds all 27 application security controls in the original order, from secure login through authorized penetration testing. The checklist combines scanner signals, optional local Git history and reviewer evidence. It never marks an untested control as passed. See the [complete checklist and recommended tools](docs/security-checklist.md).
+The evidence-driven review workflow combines scanner signals, optional local Git history and reviewer attestations. It never marks an untested control as passed. See the [security review guide](docs/security-checklist.md) for usage details.
 
 ```bash
 python -m vibesecops checklist examples/sample_app
@@ -24,7 +24,7 @@ python -m vibesecops checklist /path/to/app --evidence evidence.json --require-c
 | Configuration | Supported environment/configuration formats; debug and unrestricted cross-origin settings |
 | Local websites | CSP, framing restrictions, nosniff, referrer policy, HTTPS HSTS, CORS and cookie attributes |
 | Git history | Optional redacted review of added text lines in recent local commits |
-| Checklist | 27 controls, evidence references and completion gate |
+| Review workflow | Evidence references and release completion gate |
 | CI | Severity thresholds, JSON reports and SARIF 2.1.0 output |
 
 Findings are heuristic review signals and configuration observations. They do not establish exploitability or certify an application as secure.

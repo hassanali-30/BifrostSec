@@ -73,3 +73,35 @@ class WebTests(unittest.TestCase):
 
     def test_samesite_none_requires_secure(self):
         self.assertIn("COOKIE_SECURE_REVIEW", self.rules([("Set-Cookie","a=x; SameSite=None")]))
+
+
+    def test_hsts_zero_is_not_active(self):
+        self.assertIn("HSTS_INVALID_REVIEW", self.rules([("Strict-Transport-Security", "max-age=0")], True))
+
+    def test_valid_hsts(self):
+        self.assertNotIn("HSTS_INVALID_REVIEW", self.rules([("Strict-Transport-Security", "max-age=31536000; includeSubDomains")], True))
+
+    def test_hsts_malformed_or_duplicate(self):
+        for headers in ([("Strict-Transport-Security", "max-age=abc")],
+                        [("Strict-Transport-Security", "max-age=31536000; max-age=0")],
+                        [("Strict-Transport-Security", "max-age=1"), ("Strict-Transport-Security", "max-age=0")]):
+            with self.subTest(headers=headers):
+                self.assertIn("HSTS_INVALID_REVIEW", self.rules(headers, True))
+
+    def test_frame_ancestors_wildcard_overrides_xfo(self):
+        self.assertIn("FRAME_PROTECTION_REVIEW", self.rules([("Content-Security-Policy", "frame-ancestors *"),
+                                                           ("X-Frame-Options", "DENY")]))
+
+    def test_frame_ancestors_empty(self):
+        self.assertIn("FRAME_PROTECTION_REVIEW", self.rules([("Content-Security-Policy", "frame-ancestors")]))
+
+    def test_restrictive_frame_ancestors(self):
+        for value in ("frame-ancestors 'none'", "frame-ancestors 'self' https://app.example.test"):
+            self.assertNotIn("FRAME_PROTECTION_REVIEW", self.rules([("Content-Security-Policy", value)]))
+
+    def test_blank_referrer_policy(self):
+        for value in ("", " ", "not-a-policy"):
+            self.assertIn("REFERRER_POLICY_MISSING", self.rules([("Referrer-Policy", value)]))
+
+    def test_blank_csp_directives(self):
+        self.assertIn("CSP_MISSING", self.rules([("Content-Security-Policy", " ; ; ")]))

@@ -62,3 +62,14 @@ class HistoryTests(unittest.TestCase):
         self.assertEqual(r["controls"][23]["status"], "attention_required")
         self.assertEqual(r["controls"][24]["status"], "attention_required")
         self.assertNotIn("synthetic-history-credential-123", output.getvalue())
+
+
+    def test_unicode_and_space_path(self):
+        subdir = self.root / "café test"
+        subdir.mkdir()
+        (subdir / ".env").write_text("API_KEY=synthetic-unicode-credential-123\n")
+        self.git("add", ".")
+        self.git("commit", "-qm", "Synthetic unicode path")
+        findings, coverage = scan_history(self.root)
+        self.assertIn("café test/.env", [item.location.split(":", 2)[-1] for item in findings])
+        self.assertNotIn("synthetic-unicode-credential-123", str(findings))

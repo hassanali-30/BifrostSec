@@ -117,3 +117,10 @@ class ChecklistTests(unittest.TestCase):
             findings, _ = scan_tree(tmp)
             matches = [f for f in findings if f.rule == "PUBLIC_SENSITIVE_FILE_REVIEW"]
             self.assertEqual([f.location for f in matches], ["public/backup.sql"])
+
+
+    def test_hsts_invalid_maps_to_transport_and_headers(self):
+        item = Finding("HSTS_INVALID_REVIEW", "medium", "https://127.0.0.1", 0, "invalid", "fix")
+        report = checklist_report([item], {})
+        self.assertEqual(self.row(report, 4)["status"], "attention_required")
+        self.assertEqual(self.row(report, 12)["status"], "attention_required")

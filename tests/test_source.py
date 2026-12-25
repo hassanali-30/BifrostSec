@@ -128,3 +128,16 @@ class SourceTests(unittest.TestCase):
         findings, coverage = scan_tree("examples/sample_app")
         self.assertEqual(coverage["files_scanned"], 3)
         self.assertEqual(findings, [])
+
+
+    def test_linked_directory_reported_incomplete(self):
+        with TemporaryDirectory() as tmp, TemporaryDirectory() as outside:
+            root = Path(tmp)
+            (root / "app.py").write_text("x = 1")
+            (Path(outside) / "external.py").write_text("eval(data)")
+            (root / "linked").symlink_to(outside, target_is_directory=True)
+            findings, coverage = scan_tree(root)
+            self.assertEqual(coverage["files_scanned"], 1)
+            self.assertEqual(coverage["linked_directories_skipped"], 1)
+            self.assertIn("SOURCE_READ_INCOMPLETE", {f.rule for f in findings})
+            self.assertNotIn("DYNAMIC_CODE_EXECUTION", {f.rule for f in findings})

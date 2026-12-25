@@ -167,13 +167,15 @@ def scan_tree(root):
     root = Path(root).resolve()
     if not root.is_dir():
         raise ValueError("Source path must be an existing directory")
-    findings, coverage = [], {"files_scanned": 0, "files_skipped": 0, "truncated": False}
+    findings, coverage = [], {"files_scanned": 0, "files_skipped": 0, "linked_directories_skipped": 0, "truncated": False}
     def walk_error(error):
         coverage["files_skipped"] += 1
         findings.append(finding("SOURCE_READ_INCOMPLETE", "high", ".", 0,
                                 "A source directory could not be read.", "Review permissions and rerun."))
     for directory, dirs, files in os.walk(root, followlinks=False, onerror=walk_error):
-        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and not (Path(directory) / d).is_symlink())
+        eligible_dirs = [d for d in dirs if d not in SKIP_DIRS]
+        coverage["linked_directories_skipped"] += sum((Path(directory) / d).is_symlink() for d in eligible_dirs)
+        dirs[:] = sorted(d for d in eligible_dirs if not (Path(directory) / d).is_symlink())
         for filename in sorted(files):
             path = Path(directory) / filename
             env_file = filename == ".env" or filename.startswith(".env.")
@@ -215,8 +217,8 @@ def scan_tree(root):
         findings.append(finding("NO_SUPPORTED_FILES", "high", ".", 0,
                                 "No supported source or configuration files were scanned.",
                                 "Select the application source root and rerun."))
-    if coverage["files_skipped"]:
+    if coverage["files_skipped"] or coverage["linked_directories_skipped"]:
         findings.append(finding("SOURCE_READ_INCOMPLETE", "high", ".", 0,
-                                "One or more eligible files were skipped (size, encoding, link or access).",
+                                "One or more eligible files or linked directories were skipped (size, encoding, link or access).",
                                 "Review skipped source files separately."))
     return findings, coverage
