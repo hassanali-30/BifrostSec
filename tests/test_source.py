@@ -39,6 +39,14 @@ class SourceTests(unittest.TestCase):
     def test_js_eval(self):
         self.assertIn("DYNAMIC_CODE_EXECUTION", self.rules("eval(payload);"))
 
+    def test_modern_javascript_extensions_are_scanned(self):
+        for filename in ("app.mjs", "app.cjs", "App.vue", "Page.svelte", "Page.astro"):
+            with self.subTest(filename=filename), TemporaryDirectory() as tmp:
+                (Path(tmp) / filename).write_text("eval(payload)\n")
+                findings, coverage = scan_tree(tmp)
+                self.assertEqual(coverage["files_scanned"], 1)
+                self.assertIn("DYNAMIC_CODE_EXECUTION", {item.rule for item in findings})
+
     def test_unsafe_html(self):
         self.assertIn("DOM_HTML_SINK", self.rules("element.innerHTML = value"))
 
