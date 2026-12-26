@@ -33,10 +33,17 @@ class Handler(BaseHTTPRequestHandler):
             if int(self.headers.get("Content-Length", "0")) > 8192: raise ValueError("Request too large")
             data = json.loads(self.rfile.read(int(self.headers.get("Content-Length", "0"))))
             mode = data.get("mode")
-            if mode == "source":\n                directory = data.get("directory", "").strip()\n                if not directory: raise ValueError("Enter a project folder path first")\n                args = ["source", str(Path(directory).expanduser())]
+            if mode == "source":
+                directory = data.get("directory", "").strip()
+                if not directory:
+                    raise ValueError("Enter a project folder path first")
+                args = ["source", str(Path(directory).expanduser())]
             elif mode == "web": args = ["web", data.get("url", "")]
             elif mode == "checklist":
-                args = ["checklist", str(Path(data.get("directory", "")).expanduser())]
+                directory = data.get("directory", "").strip()
+                if not directory:
+                    raise ValueError("Enter a project folder path first")
+                args = ["checklist", str(Path(directory).expanduser())]
                 if data.get("history"): args.append("--history")
             else: raise ValueError("Unsupported scan mode")
             result = subprocess.run([sys.executable, "-m", "vibesecops", *args, "--fail-on", "none"],
