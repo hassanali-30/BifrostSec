@@ -10,8 +10,10 @@ from .report import Finding
 SKIP_DIRS = {".git", ".hg", ".svn", "node_modules", ".venv", "venv", ".envs", "__pycache__",
              "dist", "build", "vendor", ".next", ".cache", "coverage"}
 TEXT_SUFFIXES = {".py", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".html",
-                 ".json", ".yaml", ".yml", ".toml", ".ini", ".cfg", ".properties"}
-JS_SUFFIXES = {".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".html"}
+                 ".vue", ".svelte", ".astro", ".json", ".yaml", ".yml", ".toml",
+                 ".ini", ".cfg", ".properties", ".sql", ".sh", ".php", ".java",
+                 ".go", ".rs", ".cs", ".rb", ".kt", ".swift", ".xml"}
+JS_SUFFIXES = {".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".html", ".vue", ".svelte", ".astro"}
 MAX_FILE_BYTES = 1024 * 1024
 MAX_FILES = 5000
 SECRET_NAME = re.compile(r"(?:secret|api[_-]?key|access[_-]?token|auth[_-]?token|password|private[_-]?key|client[_-]?secret)", re.I)
