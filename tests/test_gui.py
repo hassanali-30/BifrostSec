@@ -1,0 +1,56 @@
+"""Smoke tests for the local browser GUI."""
+import json
+import re
+import threading
+import unittest
+from http.server import ThreadingHTTPServer
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+from vibesecops.gui import Handler
+
+
+class GuiTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+        cls.base = f"http://127.0.0.1:{cls.server.server_port}"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+        cls.thread.join(timeout=2)
+
+    def post(self, payload):
+        req = Request(self.base + "/scan", data=json.dumps(payload).encode(),
+                      headers={"Content-Type": "application/json"}, method="POST")
+        return urlopen(req, timeout=10)
+
+    def test_page_renders_all_27_controls(self):
+        page = urlopen(self.base + "/", timeout=5).read().decode()
+        ids = re.findall(r'class="control"><b>(\\d{2})</b>', page)
+        self.assertEqual(ids, [f"{i:02d}" for i in range(1, 28)])
+        self.assertIn("27-point application security checklist", page)
+
+    def test_source_scan_returns_json(self):
+        with self.post({"mode": "source", "directory": "examples/sample_app"}) as response:
+            report = json.load(response)
+        self.assertEqual(report["kind"], "source")
+        self.assertGreater(report["coverage"]["files_scanned"], 0)
+
+    def test_remote_web_url_is_rejected(self):
+        with self.assertRaises(HTTPError) as caught:
+            self.post({"mode": "web", "url": "http://example.com"})
+        self.assertEqual(caught.exception.code, 400)
+
+    def test_unknown_mode_is_rejected(self):
+        with self.assertRaises(HTTPError) as caught:
+            self.post({"mode": "unknown"})
+        self.assertEqual(caught.exception.code, 400)
+
+
+if __name__ == "__main__":
+    unittest.main()
