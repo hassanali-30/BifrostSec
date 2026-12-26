@@ -58,7 +58,7 @@ py -m pip install -e .
 py -m vibesecops.gui
 ```
 
-It opens at `http://127.0.0.1:8765` and provides source, loopback website-header, and application checklist reviews. The server binds to loopback only. Stop it with `Ctrl+C`.
+It opens at `http://127.0.0.1:8765` and provides source, loopback website-header, and application checklist reviews. For source and checklist scans, you can enter a local folder path or choose files/a folder in the browser. Only the selected files are sent to the loopback app; it does not get unrestricted access to your computer. Uploads are limited to 5,000 files, 1 MiB per file, and 25 MiB total, then removed after the scan. The server binds to loopback only. Stop it with `Ctrl+C`.
 
 ```bash
 git clone https://github.com/hassanali-30/VibeSecOps.git
