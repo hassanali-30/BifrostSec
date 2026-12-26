@@ -31,7 +31,7 @@ class GuiTests(unittest.TestCase):
 
     def test_page_renders_all_27_controls(self):
         page = urlopen(self.base + "/", timeout=5).read().decode()
-        ids = re.findall(r'class="control"><b>(\\d{2})</b>', page)
+        ids = re.findall(r'class="control"><b>(\d{2})</b>', page)
         self.assertEqual(ids, [f"{i:02d}" for i in range(1, 28)])
         self.assertIn("27-point application security checklist", page)
 
