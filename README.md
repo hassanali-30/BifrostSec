@@ -129,7 +129,7 @@ GitHub Actions runs the test suite and sample source scan on Python 3.10, 3.12 a
 - Git history checks are opt-in, local-only and bounded to recent non-merge commits. They are not an exhaustive history scan or key-rotation service.
 - Safe fixes only cover the exact patterns documented above. They do not repair business logic, authentication, authorization, secrets, dependencies or framework-specific behavior.
 
-- Static source checks cover UTF-8 Python, JavaScript, TypeScript, HTML and selected text configuration formats. Framework-specific dataflow, aliases, multiline patterns, encrypted files, generated assets and unrecognized languages can be missed.
+- Static source checks cover UTF-8 Python, JavaScript, TypeScript, Vue, Svelte, Astro, HTML, several common backend languages and selected text configuration formats. Framework-specific dataflow, aliases, multiline patterns, encrypted files, generated assets and unrecognized languages can be missed.
 - The source inventory deliberately skips dependency/build/cache folders, symlinks, binary or non-UTF-8 files and files over 1 MiB; at most 5,000 eligible files are considered.
 - Secret detection is best-effort and can miss unusual names or formats. It redacts matched credential values, but reports may still contain sensitive file paths. Treat reports as private.
 - Header findings refer to a single response; they do not prove cross-site scripting, clickjacking, injection or broken access control vulnerabilities. Local HTTP does not test production TLS or deployment settings.
