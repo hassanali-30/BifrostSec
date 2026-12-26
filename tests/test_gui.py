@@ -34,6 +34,8 @@ class GuiTests(unittest.TestCase):
         ids = re.findall(r'class="control"><b>(\d{2})</b>', page)
         self.assertEqual(ids, [f"{i:02d}" for i in range(1, 28)])
         self.assertIn("27-point application security checklist", page)
+        self.assertLess(page.index('<details class="control-details">'),
+                        page.index('class="control"><b>01</b>'))
 
     def test_source_scan_returns_json(self):
         with self.post({"mode": "source", "directory": "examples/sample_app"}) as response:
