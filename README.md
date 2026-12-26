@@ -1,8 +1,12 @@
 # VibeSecOps
 
-**Defensive security review and CI gates for vibe-coded applications and websites.**
+**QA and security review for AI-generated applications and websites.**
 
-VibeSecOps helps developers inspect AI-generated source and configuration before deployment. It combines an offline source scanner with a bounded local web-header review. Reports contain rule IDs, severity, source locations and remediation guidance without reproducing detected credential values.
+VibeSecOps helps developers inspect AI-generated source and configuration before deployment. It combines an offline source scanner with a bounded local web-header review. The GUI can also make a disposable copy of selected files, apply a small set of exact safe corrections, and scan the copy again. Reports contain rule IDs, severity, source locations and remediation guidance without reproducing detected credential values.
+
+## QA and safe fixes
+
+In the GUI, choose the project folder or files and select **Scan source** to review them. Select **Create fixed copy** to get a ZIP with the selected files, a before-and-after scan report, and any safe corrections. The original files are not changed. The current auto-fix set is deliberately narrow: Python `debug=True` and disabled TLS verification, plus JavaScript/TypeScript `rejectUnauthorized: false`. Findings outside these exact patterns stay open for manual review. Review the downloaded diff and report before using the copy.
 
 ## Security review workflow
 
@@ -62,7 +66,14 @@ It opens at `http://127.0.0.1:8765` and provides source, loopback website-header
 
 ```bash
 git clone https://github.com/hassanali-30/VibeSecOps.git
-cd BifrostSec
+cd VibeSecOps
+py -m pip install -e .
+py -m vibesecops.gui
+```
+
+For command-line use:
+
+```bash
 python -m vibesecops --help
 python -m vibesecops source examples/sample_app
 ```
@@ -116,6 +127,7 @@ GitHub Actions runs the test suite and sample source scan on Python 3.10, 3.12 a
 
 - Checklist controls without scanner evidence remain unverified unless a reviewer supplies a redacted attestation. The tool does not independently validate manual evidence.
 - Git history checks are opt-in, local-only and bounded to recent non-merge commits. They are not an exhaustive history scan or key-rotation service.
+- Safe fixes only cover the exact patterns documented above. They do not repair business logic, authentication, authorization, secrets, dependencies or framework-specific behavior.
 
 - Static source checks cover UTF-8 Python, JavaScript, TypeScript, HTML and selected text configuration formats. Framework-specific dataflow, aliases, multiline patterns, encrypted files, generated assets and unrecognized languages can be missed.
 - The source inventory deliberately skips dependency/build/cache folders, symlinks, binary or non-UTF-8 files and files over 1 MiB; at most 5,000 eligible files are considered.
