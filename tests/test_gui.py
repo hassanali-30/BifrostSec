@@ -50,7 +50,7 @@ class GuiTests(unittest.TestCase):
         with self.assertRaises(HTTPError) as caught:
             self.post({"mode": "source", "directory": "   "})
         self.assertEqual(caught.exception.code, 400)
-\n    def test_unknown_mode_is_rejected(self):
+    def test_unknown_mode_is_rejected(self):
         with self.assertRaises(HTTPError) as caught:
             self.post({"mode": "unknown"})
         self.assertEqual(caught.exception.code, 400)
