@@ -29,6 +29,18 @@ class GuiTests(unittest.TestCase):
                       headers={"Content-Type": "application/json"}, method="POST")
         return urlopen(req, timeout=10)
 
+    def post_files(self, files):
+        boundary = "----BifrostSecGuiTestBoundary"
+        chunks = [f"--{boundary}\r\nContent-Disposition: form-data; name=\"mode\"\r\n\r\nsource\r\n".encode()]
+        for name, content in files:
+            chunks.append((f"--{boundary}\r\nContent-Disposition: form-data; name=\"files\"; filename=\"{name}\"\r\n"
+                           "Content-Type: application/octet-stream\r\n\r\n").encode())
+            chunks.extend([content, b"\r\n"])
+        chunks.append(f"--{boundary}--\r\n".encode())
+        req = Request(self.base + "/scan-upload", data=b"".join(chunks),
+                      headers={"Content-Type": f"multipart/form-data; boundary={boundary}"}, method="POST")
+        return urlopen(req, timeout=10)
+
     def test_page_renders_all_27_controls(self):
         page = urlopen(self.base + "/", timeout=5).read().decode()
         ids = re.findall(r'class="control"><b>(\d{2})</b>', page)
@@ -55,6 +67,17 @@ class GuiTests(unittest.TestCase):
     def test_unknown_mode_is_rejected(self):
         with self.assertRaises(HTTPError) as caught:
             self.post({"mode": "unknown"})
+        self.assertEqual(caught.exception.code, 400)
+
+    def test_selected_file_upload_is_scanned_locally(self):
+        with self.post_files([("sample.py", b"value = 1\n")]) as response:
+            report = json.load(response)
+        self.assertEqual(report["kind"], "source")
+        self.assertEqual(report["coverage"]["files_scanned"], 1)
+
+    def test_upload_rejects_parent_path(self):
+        with self.assertRaises(HTTPError) as caught:
+            self.post_files([("../outside.py", b"value = 1\n")])
         self.assertEqual(caught.exception.code, 400)
 
 
