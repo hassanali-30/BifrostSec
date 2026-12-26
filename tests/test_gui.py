@@ -48,6 +48,7 @@ class GuiTests(unittest.TestCase):
         ids = re.findall(r'class="control"><b>(\d{2})</b>', page)
         self.assertEqual(ids, [f"{i:02d}" for i in range(1, 28)])
         self.assertIn("27-point application security checklist", page)
+        self.assertIn("No supported source files found", page)
         self.assertLess(page.index('<details class="control-details">'),
                         page.index('class="control"><b>01</b>'))
 
@@ -94,6 +95,13 @@ class GuiTests(unittest.TestCase):
         self.assertEqual(report["before"]["summary"]["high"], 1)
         self.assertEqual(report["after"]["summary"]["high"], 1)
         self.assertEqual(report["safe_fixes_applied"][0]["rule"], "DEBUG_SERVER_REVIEW")
+
+    def test_fix_upload_explains_unsupported_selection(self):
+        with self.assertRaises(HTTPError) as caught:
+            self.post_files([("notes.md", b"just notes\n")], "/fix-upload")
+        self.assertEqual(caught.exception.code, 400)
+        message = json.loads(caught.exception.read())
+        self.assertIn("No supported source files were found", message["error"])
 
 
 if __name__ == "__main__":
