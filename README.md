@@ -49,9 +49,19 @@ flowchart LR
 
 Python 3.10 or newer; no external runtime dependencies.
 
+### Browser GUI
+
+Launch the local dashboard from the project folder:
+
 ```bash
-git clone https://github.com/hassanali-30/VibeSecOps.git
-cd VibeSecOps
+python -m vibesecops.gui
+```
+
+It opens at `http://127.0.0.1:8765` and provides source, loopback website-header, and application checklist reviews. The server binds to loopback only. Stop it with `Ctrl+C`.
+
+```bash
+git clone https://github.com/hassanali-30/BifrostSec.git
+cd BifrostSec
 python -m vibesecops --help
 python -m vibesecops source examples/sample_app
 ```
