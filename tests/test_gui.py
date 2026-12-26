@@ -1,11 +1,13 @@
 """Smoke tests for the local browser GUI."""
 import json
+from io import BytesIO
 import re
 import threading
 import unittest
 from http.server import ThreadingHTTPServer
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
+from zipfile import ZipFile
 
 from vibesecops.gui import Handler
 
@@ -29,7 +31,7 @@ class GuiTests(unittest.TestCase):
                       headers={"Content-Type": "application/json"}, method="POST")
         return urlopen(req, timeout=10)
 
-    def post_files(self, files):
+    def post_files(self, files, endpoint="/scan-upload"):
         boundary = "----BifrostSecGuiTestBoundary"
         chunks = [f"--{boundary}\r\nContent-Disposition: form-data; name=\"mode\"\r\n\r\nsource\r\n".encode()]
         for name, content in files:
@@ -37,7 +39,7 @@ class GuiTests(unittest.TestCase):
                            "Content-Type: application/octet-stream\r\n\r\n").encode())
             chunks.extend([content, b"\r\n"])
         chunks.append(f"--{boundary}--\r\n".encode())
-        req = Request(self.base + "/scan-upload", data=b"".join(chunks),
+        req = Request(self.base + endpoint, data=b"".join(chunks),
                       headers={"Content-Type": f"multipart/form-data; boundary={boundary}"}, method="POST")
         return urlopen(req, timeout=10)
 
@@ -79,6 +81,19 @@ class GuiTests(unittest.TestCase):
         with self.assertRaises(HTTPError) as caught:
             self.post_files([("../outside.py", b"value = 1\n")])
         self.assertEqual(caught.exception.code, 400)
+
+    def test_fix_download_changes_copy_and_rescans_it(self):
+        original = b"app.run(debug=True)\nvalue = eval('1')\n"
+        with self.post_files([("app.py", original)], "/fix-upload") as response:
+            archive_bytes = response.read()
+            self.assertEqual(response.headers["X-Bifrost-Fixes"], "1")
+        with ZipFile(BytesIO(archive_bytes)) as archive:
+            fixed = archive.read("app.py").decode()
+            report = json.loads(archive.read("BIFROSTSEC_QA_FIX_REPORT.json"))
+        self.assertIn("debug=False", fixed)
+        self.assertEqual(report["before"]["summary"]["high"], 1)
+        self.assertEqual(report["after"]["summary"]["high"], 1)
+        self.assertEqual(report["safe_fixes_applied"][0]["rule"], "DEBUG_SERVER_REVIEW")
 
 
 if __name__ == "__main__":
